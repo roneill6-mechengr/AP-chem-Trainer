@@ -6,11 +6,28 @@ const { app, BrowserWindow, Menu, shell } = require("electron");
 const path = require("path");
 
 const isDev = !app.isPackaged;
+let splashWindow = null;
+let mainWindow = null;
+function createSplashWindow() {
+  splashWindow = new BrowserWindow({
+    width: 400,
+    height: 280,
+    frame: false,
+    transparent: false,
+    alwaysOnTop: true,
+    resizable: false,
+    movable: false,
+    center: true,
+    backgroundColor: "#0A1628",
+  });
 
+  splashWindow.loadFile(path.join(__dirname, "splash.html"));
+}
 function createWindow() {
-  const win = new BrowserWindow({
+  mainWindow = new BrowserWindow({
     width: 1280,
     height: 860,
+    show: false,
     minWidth: 900,
     minHeight: 640,
     backgroundColor: "#0B1220",
@@ -24,7 +41,7 @@ function createWindow() {
   });
 
   // Open external links (http/https) in the user's real browser, not inside the app
-  win.webContents.setWindowOpenHandler(({ url }) => {
+  mainWindow.webContents.setWindowOpenHandler(({ url }) => {
     if (url.startsWith("http://") || url.startsWith("https://")) {
       shell.openExternal(url);
       return { action: "deny" };
@@ -33,19 +50,27 @@ function createWindow() {
   });
 
   if (isDev) {
-    win.loadURL("http://localhost:5173");
-    // Uncomment to auto-open DevTools during development:
-    // win.webContents.openDevTools({ mode: "detach" });
+    mainWindow.loadURL("http://localhost:5173");
   } else {
-    win.loadFile(path.join(__dirname, "..", "dist", "index.html"));
+    mainWindow.loadFile(path.join(__dirname, "..", "dist", "index.html"));
   }
+
+  mainWindow.once("ready-to-show", () => {
+    mainWindow.show();
+    if (splashWindow) {
+      splashWindow.close();
+      splashWindow = null;
+    }
+  });
 }
 
 // Remove the default application menu entirely (optional — comment out if you want it back)
 Menu.setApplicationMenu(null);
 
-app.whenReady().then(createWindow);
-
+app.whenReady().then(() => {
+  createSplashWindow();
+  createWindow();
+  });
 app.on("window-all-closed", () => {
   if (process.platform !== "darwin") app.quit();
 });
