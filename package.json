@@ -23,6 +23,7 @@
     "wait-on": "^7.2.0"
   },
   "dependencies": {
+    "mathjs": "^15.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
@@ -40,7 +41,12 @@
     ],
     "win": {
       "target": [
-        { "target": "nsis", "arch": ["x64"] }
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
       ],
       "artifactName": "AP-Chem-Trainer-Setup-${version}.${ext}"
     },

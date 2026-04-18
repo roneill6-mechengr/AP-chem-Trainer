@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import { ReferenceButton, ReferenceModal } from "./Reference.jsx";
+import { CalculatorButton, CalculatorModal } from "./calculator.jsx";
 
 // ============================================================
 // CONCEPT & QUESTION POOL
@@ -1518,6 +1519,7 @@ export default function App() {
   const [practiceConfig, setPracticeConfig] = useState(null);
   const [showReset, setShowReset] = useState(false);
   const [showRef, setShowRef] = useState(false);
+  const [showCalc, setShowCalc] = useState(false);
 
   // Load progress once
   useEffect(() => {
@@ -1536,6 +1538,9 @@ export default function App() {
       if (tag === "INPUT" || tag === "TEXTAREA") return;
       if (e.key === "r" || e.key === "R") {
         setShowRef(v => !v);
+      }
+      if (e.key === "c" || e.key === "C") {
+        setShowCalc(v => !v);
       }
     };
     window.addEventListener("keydown", onKey);
@@ -1666,6 +1671,9 @@ export default function App() {
       {/* Floating reference (periodic table + equation sheet) — press R to toggle */}
       <ReferenceButton onClick={() => setShowRef(true)} />
       <ReferenceModal open={showRef} onClose={() => setShowRef(false)} />
+      // meow
+      <CalculatorButton onClick={() => setShowCalc(true)} />
+      <CalculatorModal open={showCalc} onClose={() => setShowCalc(false)} />
     </div>
   );
 }
