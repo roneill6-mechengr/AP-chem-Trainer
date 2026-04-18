@@ -581,13 +581,13 @@ function questionsByConcept(conceptId) {
   return QUESTIONS.filter(q => q.conceptId === conceptId);
 }
 
-function pickNextQuestion(progress, { mode, unitFilter, lockedConceptId }) {
+function pickNextQuestion(progress, { mode, unitFilter, lockedConceptId, excludeIds = new Set() }) {
   // If locked, pick a variant from the locked concept, preferring ones not in seenQuestionIds
   if (lockedConceptId) {
     const pool = questionsByConcept(lockedConceptId);
     if (pool.length === 0) return null;
     const seen = new Set(progress.concepts[lockedConceptId].seenQuestionIds || []);
-    let candidates = pool.filter(q => !seen.has(q.id));
+    let candidates = pool.filter(q => !seen.has(q.id) && !excludeIds.has(q.id));
     if (candidates.length === 0) candidates = pool; // cycled through all — reuse
     return candidates[Math.floor(Math.random() * candidates.length)];
   }
@@ -623,7 +623,7 @@ function pickNextQuestion(progress, { mode, unitFilter, lockedConceptId }) {
   const pool = questionsByConcept(chosenConceptId);
   if (pool.length === 0) return null;
   const seen = new Set(progress.concepts[chosenConceptId].seenQuestionIds || []);
-  let candidates = pool.filter(q => !seen.has(q.id));
+  let candidates = pool.filter(q => !seen.has(q.id) && !excludeIds.has(q.id));
   if (candidates.length === 0) candidates = pool;
   return candidates[Math.floor(Math.random() * candidates.length)];
 }
@@ -1240,11 +1240,13 @@ function Practice({ mode, unitFilter, progress, setProgress, onExit }) {
   const [lockedConceptId, setLockedConceptId] = useState(null);
   const [sessionStats, setSessionStats] = useState({ correct: 0, total: 0, conceptsWorked: new Set() });
   const [wasLocked, setWasLocked] = useState(false); // tracks whether this attempt counts as "eventual"
+  const [shownIds, setShownIds] = useState(new Set());
 
   // Load first question
   useEffect(() => {
-    const q = pickNextQuestion(progress, { mode, unitFilter, lockedConceptId: null });
+    const q = pickNextQuestion(progress, { mode, unitFilter, lockedConceptId: null, excludeIds: shownIds });
     setQuestion(q);
+    if (q) setShownIds(new Set([q.id]));
     // Count session
     setProgress(p => ({ ...p, totals: { ...p.totals, sessions: p.totals.sessions + 1, lastSession: Date.now() }}));
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -1303,9 +1305,12 @@ function Practice({ mode, unitFilter, progress, setProgress, onExit }) {
   const loadNext = (fromSameConcept = false) => {
     const q = pickNextQuestion(progress, {
       mode, unitFilter,
-      lockedConceptId: fromSameConcept ? lockedConceptId : null
+      lockedConceptId: fromSameConcept ? lockedConceptId :
+          null,
+      excludeIds: shownIds
     });
     setQuestion(q);
+    if (q) setShownIds(prev => new Set([...prev, q.id]));
     setFeedback(null);
     setSubmittedValue(undefined);
   };
